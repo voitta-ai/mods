@@ -15,7 +15,7 @@ const TOKEN = new RegExp(
     /(?<ticks>`+)[^\n]*?[^`\n]\k<ticks>(?!`)/, // inline code
     /\[(?:[^[\]\n]|\[[^\]\n]*\])*\]\([^)\n]*\)/, // a link
     /https?:\/\/\S+/, // a bare URL
-    /(?<![\w&#])#\d+\b/, // #123, but not the engine's own acme/app#123
+    /(?<![\w&#\\])#\d+\b/, // #123, but not the engine's own acme/app#123
     /(?<![\w/-])(?<project>[A-Z][A-Z0-9]+)-\d+(?![\w-])/, // PROJ-123
   ]
     .map(part => part.source)
@@ -54,7 +54,8 @@ const linked = (text: string) => {
   return retval
 }
 
-// The last row read, and the read under way.
+// The conversation being read, the last row read, and the read under way.
+let session: string | undefined
 let last: string | undefined
 let reading: Promise<void> | undefined
 
@@ -62,9 +63,16 @@ let reading: Promise<void> | undefined
 // their results. Replies drawn together share one read.
 const read = ($: EngineInterface) => {
   reading ??= (async () => {
+    const id = await $.session.id()
+    if (id !== session) {
+      // A /clear or a /resume swaps the conversation and keeps this module.
+      shown.clear()
+      session = id
+      last = undefined
+    }
     let rows = await $.session.messages(last === undefined ? { last: PAGE } : { after: last })
     if ('deny' in rows) {
-      // The last row read is gone: a compaction, a rewind or a /clear.
+      // The last row read is gone: a compaction or a rewind.
       rows = await $.session.messages({ last: PAGE })
     }
     if (!('deny' in rows)) {
