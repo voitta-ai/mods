@@ -1,5 +1,5 @@
 {
   "name": "issue-links",
-  "version": "0.1.0",
-  "description": "Links #123 and PROJ-123 in Claude's replies to the PR, issue or Jira ticket the session has shown"
+  "version": "0.2.0",
+  "description": "Links #123 and PROJ-123 in Claude's replies to the PR, issue or Jira ticket the session has shown, and in cmux opens the folders and files a reply names"
 }
