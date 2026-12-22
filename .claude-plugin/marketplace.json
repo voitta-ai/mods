@@ -11,6 +11,11 @@
       "name": "image-mirror",
       "source": "./image-mirror",
       "description": "Draws each PNG Claude reads inline in the terminal transcript, under its Read row"
+    },
+    {
+      "name": "issue-links",
+      "source": "./issue-links",
+      "description": "Links #123 and PROJ-123 in Claude's replies to the PR, issue or Jira ticket the session has shown"
     }
   ]
 }
