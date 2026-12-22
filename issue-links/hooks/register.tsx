@@ -97,8 +97,7 @@ const read = ($: EngineInterface) => {
 // The text with a link on each folder it names, and on each file it names
 // after a folder that holds it: "They are in ~/parts/: BOM.md, ...". The last
 // such folder wins. A folder's address ends in a slash.
-const withPaths = async ($: EngineInterface, text: string) => {
-  const cwd = await $.session.cwd()
+const withPaths = async ($: EngineInterface, text: string, cwd: string) => {
   const home = (await $.env.get('HOME')) ?? '~'
   const folders: string[] = []
   const links = new Set<string>()
@@ -107,8 +106,9 @@ const withPaths = async ($: EngineInterface, text: string) => {
   // before it, and have a dot in its name.
   const find = async (word: string) => {
     const isPath = /\/.*\w|\w.*\//.test(word)
-    const inFolders = folders.map(folder => folder + word)
-    const places = /^~?\//.test(word) ? [word.replace(/^~/, home)] : [...inFolders, `${cwd}/${word}`]
+    const places = /^~?\//.test(word)
+      ? [word.replace(/^~/, home)]
+      : [...folders.map(folder => folder + word), `${cwd}/${word}`]
     const isWorthALook = isPath || (word.includes('.') && folders.length > 0)
     let retval: string | undefined
     for (const place of isWorthALook ? places : []) {
@@ -118,7 +118,7 @@ const withPaths = async ($: EngineInterface, text: string) => {
         folders.unshift(retval)
         break
       }
-      if (stat?.kind === 'file' && inFolders.includes(place)) {
+      if (stat?.kind === 'file' && folders.some(folder => place.startsWith(folder))) {
         retval = place
         break
       }
@@ -140,6 +140,12 @@ const withPaths = async ($: EngineInterface, text: string) => {
   const retval = { text: drawn + text.slice(end), links: [...links] }
   return retval
 }
+
+// What each reply was found to name, by working folder and text. A scroll draws a
+// reply over and over, and each look at the disk is a round trip.
+// shortcut: a file made after its reply was drawn stays plain until the mod
+// reloads. Drop old entries if that is missed.
+const found = new Map<string, Awaited<ReturnType<typeof withPaths>>>()
 
 // Opens a folder in Emacs, in a split beside the session, and a file in a tab.
 const open = async ($: EngineInterface, href: string) => {
@@ -173,7 +179,15 @@ export const register: Register = on => {
       text = linked(text)
     }
     const isInCmux = e.surface === 'terminal' && (await $.env.get('CMUX_SURFACE_ID')) !== undefined
-    const paths = isInCmux && !e.props.isSummary ? await withPaths($, text) : undefined
+    let paths: Awaited<ReturnType<typeof withPaths>> | undefined
+    if (isInCmux && !e.props.isSummary) {
+      const cwd = await $.session.cwd()
+      const key = `${cwd}\n${text}`
+      paths = found.get(key) ?? (await withPaths($, text, cwd))
+      if (!next.signal.aborted) {
+        found.set(key, paths)
+      }
+    }
     if (paths === undefined || paths.links.length === 0) {
       const retval = await next({ ...e, props: { ...e.props, text } })
       return retval
