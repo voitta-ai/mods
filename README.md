@@ -7,6 +7,7 @@ session.
 |---|---|
 | `cw-chart` | `/cw-chart <widget.json>` opens a CloudWatch metric widget in a pane. The pane has 1h/6h/24h ranges, pan, refresh, and a strip you click to put a timestamp in the prompt. A widget with a fixed `start`/`end` opens as that window. Without them, or after you pick a range, it is live and re-fetches every minute. |
 | `image-mirror` | Draws each PNG that Claude reads inline in the transcript, under its Read row. |
+| `issue-links` | Turns `#123` and `PROJ-123` in Claude's replies into links. A number becomes a link once the session has shown a PR or issue URL with that number, from one repo only. A Jira key becomes a link once the session has shown a ticket URL from the same project. Everything else stays plain text. |
 
 ## Install
 
@@ -15,6 +16,7 @@ At the prompt of a terminal session:
 ```
 /plugin install cw-chart --marketplace voitta-ai/mods
 /plugin install image-mirror --marketplace voitta-ai/mods
+/plugin install issue-links --marketplace voitta-ai/mods
 ```
 
 Answer `y` to add the marketplace, then choose a scope.
@@ -25,6 +27,10 @@ Answer `y` to add the marketplace, then choose a scope.
   Other terminals show the picture's alt text.
 - `cw-chart` runs `aws cloudwatch get-metric-widget-image` with your default
   AWS credentials. They need `cloudwatch:GetMetricWidgetImage`.
+- `issue-links` needs a terminal that supports hyperlinks (OSC 8). Where Claude
+  Code does not detect that support, it draws the URL in parentheses after each
+  link. If your terminal does support them, set `FORCE_HYPERLINK` to `1` under
+  `env` in `~/.claude/settings.json`.
 
 ## Developing
 

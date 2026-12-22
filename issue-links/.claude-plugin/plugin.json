@@ -1,0 +1,5 @@
+{
+  "name": "issue-links",
+  "version": "0.1.0",
+  "description": "Links #123 and PROJ-123 in Claude's replies to the PR, issue or Jira ticket the session has shown"
+}
