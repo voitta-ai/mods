@@ -7,7 +7,7 @@ session.
 |---|---|
 | `cw-chart` | `/cw-chart <widget.json>` opens a CloudWatch metric widget in a pane. The pane has 1h/6h/24h ranges, pan, refresh, and a strip you click to put a timestamp in the prompt. A widget with a fixed `start`/`end` opens as that window. Without them, or after you pick a range, it is live and re-fetches every minute. |
 | `image-mirror` | Draws each PNG that Claude reads inline in the transcript, under its Read row. |
-| `issue-links` | Turns `#123` and `PROJ-123` in Claude's replies into links. A number becomes a link once the session has shown a PR or issue URL with that number, from one repo only. A Jira key becomes a link once the session has shown a ticket URL from the same project. Other numbers and keys stay plain text. In cmux, it also links each folder that a reply names, and each file named after a folder that holds it. Click a folder to browse it in Emacs, in a split beside the session. Click a file to open it in a cmux tab. |
+| `issue-links` | Turns `#123` and `PROJ-123` in Claude's replies into links. A number becomes a link once the session has shown a PR or issue URL with that number, from one repo only. A Jira key becomes a link once the session has shown a ticket URL from the same project. Other numbers and keys stay plain text. In cmux, it also links each folder that a reply names, and each file named after a folder that holds it. Click a folder to browse it in a pane beside the chat: the arrows move, Enter opens, `^` goes up and Esc closes. Click a file to open it in a cmux tab, where Markdown is drawn formatted. |
 
 ## Install
 
@@ -31,9 +31,10 @@ Answer `y` to add the marketplace, then choose a scope.
   Code does not detect that support, it draws the URL in parentheses after each
   link. If your terminal does support them, set `FORCE_HYPERLINK` to `1` under
   `env` in `~/.claude/settings.json`.
-- The folder and file links of `issue-links` need cmux, `emacs` on your `PATH`,
-  and Claude Code's fullscreen mode (`/tui fullscreen`). Use a plain click: on
-  Cmd-click, cmux itself opens a folder in Finder.
+- The folder and file links of `issue-links` need cmux and Claude Code's
+  fullscreen mode (`/tui fullscreen`). Use a plain click: on Cmd-click, cmux
+  itself opens a folder in Finder. While the prompt holds text, the pane opens
+  without the keyboard: press `ctrl+x tab` to use the arrows.
 
 ## Developing
 

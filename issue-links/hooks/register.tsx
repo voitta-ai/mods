@@ -147,21 +147,52 @@ const withPaths = async ($: EngineInterface, text: string, cwd: string) => {
 // reloads. Drop old entries if that is missed.
 const found = new Map<string, Awaited<ReturnType<typeof withPaths>>>()
 
-// Opens a folder in Emacs, in a split beside the session, and a file in a tab.
-const open = async ($: EngineInterface, href: string) => {
-  const path = decodeURIComponent(href.slice('file://'.length))
-  const quoted = `'${path.replaceAll("'", "'\\''")}'`
-  // cmux types this into the split's shell. exec: quitting Emacs then closes the
-  // split. --no-desktop: with desktop-save-mode on, a second Emacs would replace
-  // the desktop that the first one saved.
-  const emacs = `exec emacs -nw --no-desktop ${quoted}`
-  const argv = path.endsWith('/')
-    ? ['cmux', 'new-split', 'right', '--focus', 'true', '--command', emacs]
-    : ['cmux', 'open', path, '--focus', 'true']
+// The pane that lists a folder. Its title is the folder, so nothing else has to
+// remember which one it shows.
+const FOLDER_PANE = 'issue-links-folder'
+// shortcut: the pane draws this many rows and says how many it left out. At 1,400
+// rows, some arrow keys miss the 50 ms that a key waits for its hook, and scroll
+// instead. Draw only the rows in view if big folders matter.
+const MOST_ROWS = 1000
+// In a pane, the arrows scroll a list that does not fit. In this one they move
+// the highlight, whatever fits.
+const WALK: Record<string, string> = {
+  'pane:scrollUp': 'abovePrompt:previous',
+  'pane:scrollDown': 'abovePrompt:next',
+}
+
+// Shows a folder in the pane, with the highlight on the way up, or on the folder
+// just left.
+const browse = async ($: EngineInterface, folder: string, row = `${folder}..`) => {
+  await $.ui.open({ id: FOLDER_PANE, title: folder, focus: true, closeOnEscape: true })
+  await $.ui.focus({ requestId: FOLDER_PANE, key: row })
+}
+
+// The paths in a folder. One that is a folder, or a link to one, ends in a slash.
+const list = async ($: EngineInterface, folder: string) => {
+  const entries = await $.fs.list(folder)
+  const retval = await Promise.all(
+    entries.map(async ({ name, kind, isLink }) => {
+      const path = folder + name
+      const target = isLink ? await $.fs.stat(path).catch(() => undefined) : undefined
+      const place = (target?.kind ?? kind) === 'dir' ? `${path}/` : path
+      return place
+    }),
+  )
+  return retval
+}
+
+// Opens a folder in the pane, and a file in a cmux tab, which draws Markdown
+// formatted.
+const open = async ($: EngineInterface, path: string) => {
+  if (path.endsWith('/')) {
+    await browse($, path)
+    return
+  }
   // A tab keeps the workspace id it started with when it moves to another.
   // Without one, cmux finds the tab by its own id.
   const { exitCode, stderr } = await $.process
-    .run(argv, { env: { CMUX_WORKSPACE_ID: '' } })
+    .run(['cmux', 'open', path, '--focus', 'true'], { env: { CMUX_WORKSPACE_ID: '' } })
     .catch((error: Error) => ({ exitCode: 1, stderr: error.message }))
   if (exitCode !== 0) {
     $.ui.toast(`Could not open ${path}: ${stderr.trim()}`)
@@ -202,8 +233,49 @@ export const register: Register = on => {
           key="reply"
           text={paths.text}
           pressableLinks={paths.links}
-          onLinkPress={link => open($, link.href)}
+          onLinkPress={link => open($, decodeURIComponent(new URL(link.href).pathname))}
         />
+      </Box>
+    )
+    return retval
+  })
+
+  on('ui.key', { component: 'Pane', requestId: FOLDER_PANE }, async ($, e, next) => {
+    const action = WALK[e.action ?? '']
+    const retval = await next(action === undefined ? e : { ...e, action })
+    return retval
+  })
+
+  on('ui.render', { component: 'Pane', requestId: FOLDER_PANE }, async ($, e) => {
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const folder = e.props.title
+    const parent = folder.replace(/[^/]+\/$/, '')
+    let paths: string[] = []
+    let problem: string | undefined
+    try {
+      paths = await list($, folder)
+    } catch (error) {
+      problem = String(error).replace(/^.* failed: /, 'Could not read this folder: ')
+    }
+    const retval = (
+      <Box flexDirection="column">
+        <Text dimColor wrap="truncate-start">
+          {folder}
+        </Text>
+        {paths.length > MOST_ROWS && (
+          <Text dimColor>{`Only the first ${MOST_ROWS} of ${paths.length} names are here.`}</Text>
+        )}
+        <Box flexDirection="column" overflowY="scroll">
+          <Button key={`${folder}..`} plain autoFocus hotkey="^" onPress={() => browse($, parent, folder)}>
+            ..
+          </Button>
+          {problem !== undefined && <Text color="error">{problem}</Text>}
+          {paths.slice(0, MOST_ROWS).map(path => (
+            <Button key={path} plain onPress={() => open($, path)}>
+              {path.slice(folder.length)}
+            </Button>
+          ))}
+        </Box>
       </Box>
     )
     return retval
