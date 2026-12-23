@@ -151,8 +151,8 @@ const found = new Map<string, Awaited<ReturnType<typeof withPaths>>>()
 // remember which one it shows.
 const FOLDER_PANE = 'issue-links-folder'
 // shortcut: the pane draws this many rows and says how many it left out. At 1,400
-// rows, some arrow keys miss the 50 ms that a key waits for its hook, and scroll
-// instead. Draw only the rows in view if big folders matter.
+// rows, a held arrow key outruns the highlight, and keys read together skip the
+// hook below and scroll. Draw only the rows in view if big folders matter.
 const MOST_ROWS = 1000
 // In a pane, the arrows scroll a list that does not fit. In this one they move
 // the highlight, whatever fits.
