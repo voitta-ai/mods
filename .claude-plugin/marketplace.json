@@ -15,7 +15,7 @@
     {
       "name": "issue-links",
       "source": "./issue-links",
-      "description": "Links #123 and PROJ-123 in Claude's replies to the PR, issue or Jira ticket the session has shown"
+      "description": "Links #123 and PROJ-123 in Claude's replies to the PR, issue or Jira ticket the session has shown, and in cmux opens the folders and files a reply names"
     }
   ]
 }
